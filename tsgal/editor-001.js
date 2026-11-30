@@ -42,6 +42,7 @@ addButton.onclick = function () {
   };
 
   updateFields();
+  document.getElementById("publish-task").onclick = publishTask;
 };
 
 function updateFields() {
@@ -84,5 +85,70 @@ function updateFields() {
     `;
   } else {
     fields.innerHTML = "";
+  }
+}
+async function publishTask() {
+  const data = new FormData();
+
+  const type = document.getElementById("task-type").value;
+  const number = document.getElementById("task-number").value;
+  const name = document.getElementById("task-name").value;
+  const description = document.getElementById("task-description").value;
+
+  if (!number.trim() || !name.trim() || !description.trim()) {
+    alert("Please complete all required fields.");
+    return;
+  }
+
+  data.append("type", type);
+  data.append("number", number);
+  data.append("name", name);
+  data.append("description", description);
+
+  if (type === "lilypond") {
+    data.append("drive", document.getElementById("drive-link").value);
+
+    for (const format of ["zip", "pdf", "mp3", "midi"]) {
+      const file = document.getElementById(format + "-file").files[0];
+
+      if (file) {
+        data.append(format, file);
+      }
+    }
+  }
+
+  if (type === "website") {
+    const link = document.getElementById("task-link").value;
+
+    if (!link.trim()) {
+      alert("Please enter the task link.");
+      return;
+    }
+
+    data.append("link", link);
+  }
+
+  const button = document.getElementById("publish-task");
+  button.disabled = true;
+  button.textContent = "Publishing...";
+
+  try {
+    const response = await fetch("/publish", {
+      method: "POST",
+      body: data
+    });
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    alert("Task published successfully!");
+    location.reload();
+
+  } catch (error) {
+    alert("Publishing failed: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Publish Task";
   }
 }
