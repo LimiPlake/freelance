@@ -90,13 +90,70 @@ body {
     width: 24px;
     height: 175px;
 }
+#modeButton {
+    padding: 10px 25px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#quizArea {
+    margin: 20px auto;
+}
+
+#staff {
+    width: 400px;
+    max-width: 100%;
+}
+
+#feedback {
+    color: red;
+    font-size: 40px;
+    font-weight: bold;
+    height: 50px;
+}
+
+#piano div {
+    cursor: pointer;
+}
 </style>
 </head>
 <body>
 
 <h2>Play Music on LimiPlake's Digital Keyboard</h2>
 <img src="logo.png" height="100px" width="200px">
-<em>Last updated: June 14th, 2026</em>
+<em>Last updated: December 12th, 2026</em>
+
+<br><br>
+
+<button id="modeButton" onclick="toggleQuizMode()">
+    Quiz Mode
+</button>
+
+<div id="quizArea" hidden>
+    <h2>Play the note shown on the staff.</p>
+
+    <svg id="staff" viewBox="0 0 400 200">
+        <!-- Staff lines -->
+        <g stroke="black" stroke-width="1.5">
+            <line x1="20" y1="60" x2="380" y2="60"/>
+            <line x1="20" y1="80" x2="380" y2="80"/>
+            <line x1="20" y1="100" x2="380" y2="100"/>
+            <line x1="20" y1="120" x2="380" y2="120"/>
+            <line x1="20" y1="140" x2="380" y2="140"/>
+        </g>
+
+        <!-- Treble clef -->
+        <text x="30" y="140" font-size="105"
+              font-family="serif">𝄞</text>
+
+        <!-- Random note -->
+        <g id="randomNote"></g>
+    </svg>
+
+    <div id="feedback"></div>
+</div>
+
+<br>
 
 <div id="piano">
     <img src="keyboard.png" alt="Piano">
@@ -145,9 +202,123 @@ body {
 <p><strong>Our customer is always right.</strong></p>
 
 <script>
-const ctx = new (window.AudioContext || window.webkitAudioContext)();
+const ctx = new (
+    window.AudioContext || window.webkitAudioContext
+)();
+
+let quizMode = false;
+let correctNote = null;
+
+// All 13 natural notes from C4 to A5.
+const quizNotes = [
+    { name: "C4", freq: 261.63, y: 160 },
+    { name: "D4", freq: 293.66, y: 150 },
+    { name: "E4", freq: 329.63, y: 140 },
+    { name: "F4", freq: 349.23, y: 130 },
+    { name: "G4", freq: 392.00, y: 120 },
+    { name: "A4", freq: 440.00, y: 110 },
+    { name: "B4", freq: 493.88, y: 100 },
+    { name: "C5", freq: 523.25, y: 90 },
+    { name: "D5", freq: 587.33, y: 80 },
+    { name: "E5", freq: 659.25, y: 70 },
+    { name: "F5", freq: 698.46, y: 60 },
+    { name: "G5", freq: 783.99, y: 50 },
+    { name: "A5", freq: 880.00, y: 40 }
+];
+
+function toggleQuizMode() {
+    quizMode = !quizMode;
+
+    document.getElementById("quizArea").hidden = !quizMode;
+
+    document.getElementById("modeButton").textContent =
+        quizMode ? "Freestyle Mode" : "Quiz Mode";
+
+    document.getElementById("feedback").textContent = "";
+
+    if (quizMode) {
+        generateNewNote();
+    }
+}
+
+function generateNewNote() {
+    let newNote;
+
+    // Prevent the same note from appearing twice in a row.
+    do {
+        newNote = quizNotes[
+            Math.floor(Math.random() * quizNotes.length)
+        ];
+    } while (newNote === correctNote);
+
+    correctNote = newNote;
+
+    const y = correctNote.y;
+    let notation = "";
+
+    // Ledger lines for C4 and A5.
+    if (correctNote.name === "C4" ||
+        correctNote.name === "A5") {
+
+        notation += `
+            <line x1="185" y1="${y}"
+                  x2="215" y2="${y}"
+                  stroke="black" stroke-width="1.5"/>
+        `;
+    }
+
+    // Notehead.
+    notation += `
+        <ellipse cx="200" cy="${y}"
+                 rx="10" ry="7"
+                 fill="black"
+                 transform="rotate(-15 200 ${y})"/>
+    `;
+
+    // Note stem.
+    if (y > 100) {
+        notation += `
+            <line x1="209" y1="${y}"
+                  x2="209" y2="${y - 55}"
+                  stroke="black" stroke-width="2"/>
+        `;
+    } else {
+        notation += `
+            <line x1="191" y1="${y}"
+                  x2="191" y2="${y + 55}"
+                  stroke="black" stroke-width="2"/>
+        `;
+    }
+
+    document.getElementById("randomNote").innerHTML =
+        notation;
+}
 
 function playNote(freq) {
+    if (quizMode) {
+        if (freq !== correctNote.freq) {
+            document.getElementById("feedback").textContent =
+                "✗";
+
+            return;
+        }
+
+        document.getElementById("feedback").textContent = "";
+
+        playSound(freq);
+        generateNewNote();
+
+    } else {
+        playSound(freq);
+    }
+}
+
+// Original freestyle audio system.
+function playSound(freq) {
+    if (ctx.state === "suspended") {
+        ctx.resume();
+    }
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
@@ -158,6 +329,7 @@ function playNote(freq) {
     gain.connect(ctx.destination);
 
     gain.gain.setValueAtTime(0.25, ctx.currentTime);
+
     gain.gain.exponentialRampToValueAtTime(
         0.001,
         ctx.currentTime + 1
