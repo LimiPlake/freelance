@@ -132,23 +132,49 @@ body {
 <div id="quizArea" hidden>
     <h2>Play the note shown on the staff.</p>
 
-    <svg id="staff" viewBox="0 0 400 200">
-        <!-- Staff lines -->
-        <g stroke="black" stroke-width="1.5">
-            <line x1="20" y1="60" x2="380" y2="60"/>
-            <line x1="20" y1="80" x2="380" y2="80"/>
-            <line x1="20" y1="100" x2="380" y2="100"/>
-            <line x1="20" y1="120" x2="380" y2="120"/>
-            <line x1="20" y1="140" x2="380" y2="140"/>
-        </g>
+<svg id="staff" viewBox="0 0 400 320">
 
-        <!-- Treble clef -->
-        <text x="30" y="140" font-size="105"
-              font-family="serif">𝄞</text>
+    <!-- Grand staff brace -->
+    <path d="M 25 50
+             C 0 50, 25 140, 5 160
+             C 25 180, 0 270, 25 270
+             C 12 255, 35 180, 14 160
+             C 35 140, 12 65, 25 50 Z"
+          fill="black"/>
 
-        <!-- Random note -->
-        <g id="randomNote"></g>
-    </svg>
+    <!-- Connecting line -->
+    <line x1="35" y1="50" x2="35" y2="270"
+          stroke="black" stroke-width="2"/>
+
+    <!-- Treble staff -->
+    <g stroke="black" stroke-width="1.5">
+        <line x1="35" y1="50" x2="380" y2="50"/>
+        <line x1="35" y1="70" x2="380" y2="70"/>
+        <line x1="35" y1="90" x2="380" y2="90"/>
+        <line x1="35" y1="110" x2="380" y2="110"/>
+        <line x1="35" y1="130" x2="380" y2="130"/>
+    </g>
+
+    <!-- Bass staff -->
+    <g stroke="black" stroke-width="1.5">
+        <line x1="35" y1="190" x2="380" y2="190"/>
+        <line x1="35" y1="210" x2="380" y2="210"/>
+        <line x1="35" y1="230" x2="380" y2="230"/>
+        <line x1="35" y1="250" x2="380" y2="250"/>
+        <line x1="35" y1="270" x2="380" y2="270"/>
+    </g>
+
+    <!-- Clefs -->
+    <text x="45" y="130" font-size="105"
+          font-family="serif">𝄞</text>
+
+    <text x="45" y="235" font-size="85"
+          font-family="serif">𝄢</text>
+
+    <!-- Random note -->
+    <g id="randomNote"></g>
+
+</svg>
 
     <div id="feedback"></div>
 </div>
@@ -209,21 +235,32 @@ const ctx = new (
 let quizMode = false;
 let correctNote = null;
 
-// All 13 natural notes from C4 to A5.
+// All 21 natural notes from C3 to B5.
 const quizNotes = [
-    { name: "C4", freq: 261.63, y: 160 },
-    { name: "D4", freq: 293.66, y: 150 },
-    { name: "E4", freq: 329.63, y: 140 },
-    { name: "F4", freq: 349.23, y: 130 },
-    { name: "G4", freq: 392.00, y: 120 },
-    { name: "A4", freq: 440.00, y: 110 },
-    { name: "B4", freq: 493.88, y: 100 },
-    { name: "C5", freq: 523.25, y: 90 },
-    { name: "D5", freq: 587.33, y: 80 },
-    { name: "E5", freq: 659.25, y: 70 },
-    { name: "F5", freq: 698.46, y: 60 },
-    { name: "G5", freq: 783.99, y: 50 },
-    { name: "A5", freq: 880.00, y: 40 }
+    // Bass clef
+    { name: "C3", freq: 130.81, y: 240 },
+    { name: "D3", freq: 146.83, y: 230 },
+    { name: "E3", freq: 164.81, y: 220 },
+    { name: "F3", freq: 174.61, y: 210 },
+    { name: "G3", freq: 196.00, y: 200 },
+    { name: "A3", freq: 220.00, y: 190 },
+    { name: "B3", freq: 246.94, y: 180 },
+
+    // Treble clef
+    { name: "C4", freq: 261.63, y: 150 },
+    { name: "D4", freq: 293.66, y: 140 },
+    { name: "E4", freq: 329.63, y: 130 },
+    { name: "F4", freq: 349.23, y: 120 },
+    { name: "G4", freq: 392.00, y: 110 },
+    { name: "A4", freq: 440.00, y: 100 },
+    { name: "B4", freq: 493.88, y: 90 },
+    { name: "C5", freq: 523.25, y: 80 },
+    { name: "D5", freq: 587.33, y: 70 },
+    { name: "E5", freq: 659.25, y: 60 },
+    { name: "F5", freq: 698.46, y: 50 },
+    { name: "G5", freq: 783.99, y: 40 },
+    { name: "A5", freq: 880.00, y: 30 },
+    { name: "B5", freq: 987.77, y: 20 }
 ];
 
 function toggleQuizMode() {
@@ -244,7 +281,6 @@ function toggleQuizMode() {
 function generateNewNote() {
     let newNote;
 
-    // Prevent the same note from appearing twice in a row.
     do {
         newNote = quizNotes[
             Math.floor(Math.random() * quizNotes.length)
@@ -254,17 +290,36 @@ function generateNewNote() {
     correctNote = newNote;
 
     const y = correctNote.y;
+    const isBass = y >= 180;
+
+    const topLine = isBass ? 190 : 50;
+    const bottomLine = isBass ? 270 : 130;
+    const middleLine = isBass ? 230 : 90;
+
     let notation = "";
 
-    // Ledger lines for C4 and A5.
-    if (correctNote.name === "C4" ||
-        correctNote.name === "A5") {
-
-        notation += `
-            <line x1="185" y1="${y}"
-                  x2="215" y2="${y}"
+    function ledgerLine(lineY) {
+        return `
+            <line x1="185" y1="${lineY}"
+                  x2="215" y2="${lineY}"
                   stroke="black" stroke-width="1.5"/>
         `;
+    }
+
+    // Ledger lines above the staff.
+    for (let lineY = topLine - 20;
+         lineY >= y;
+         lineY -= 20) {
+
+        notation += ledgerLine(lineY);
+    }
+
+    // Ledger lines below the staff.
+    for (let lineY = bottomLine + 20;
+         lineY <= y;
+         lineY += 20) {
+
+        notation += ledgerLine(lineY);
     }
 
     // Notehead.
@@ -276,7 +331,7 @@ function generateNewNote() {
     `;
 
     // Note stem.
-    if (y > 100) {
+    if (y > middleLine) {
         notation += `
             <line x1="209" y1="${y}"
                   x2="209" y2="${y - 55}"
